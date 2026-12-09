@@ -42,9 +42,9 @@ Code layout and the API are described in [docs/architecture.md](docs/architectur
 
 When you build a Docker lab that imitates the router (for example a fake LAN
 network for end-to-end tests of device routing), give it a subnet that does not
-overlap the LAN your Mac is on. Docker Desktop and OrbStack on macOS create their
-networks through Apple's vmnet, which adds each subnet to the pf table
-`network_isolation_table_v4` in the anchor
+overlap the LAN your Mac is on. Docker engines on macOS (Kiri, Docker Desktop,
+Colima) run inside a VM that is networked through Apple's vmnet, which can add a
+subnet to the pf table `network_isolation_table_v4` in the anchor
 `com.apple.internet-sharing/network_isolation`. That anchor holds a rule
 `block drop quick inet from <table> to <table>`, so once your real LAN subnet is
 in the table, every IP packet between the Mac and the LAN is dropped: the router
