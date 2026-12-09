@@ -33,11 +33,26 @@ EDITION_ARGS=(
 
 echo "=== Building mikrotik-proxy-dashboard ARM64 Container (edition: $EDITION) ==="
 
-# 1. Ensure OrbStack daemon is running
-if command -v orb >/dev/null 2>&1; then
-    echo "[build] Checking OrbStack status..."
-    orb start 2>/dev/null || true
+# 1. Ensure a Docker daemon is reachable through the current Docker context.
+#    This works with any engine (Kiri, Docker Desktop, Colima, a remote host);
+#    the hints below only cover how to start the common ones.
+if ! command -v docker >/dev/null 2>&1; then
+    echo "[build] ERROR: docker CLI not found in PATH" >&2
+    exit 1
 fi
+DOCKER_CONTEXT_NAME=$(docker context show 2>/dev/null || echo "unknown")
+echo "[build] Checking Docker daemon (context: $DOCKER_CONTEXT_NAME)..."
+if ! DOCKER_SERVER=$(docker info --format '{{.Name}} {{.ServerVersion}} {{.Architecture}}' 2>&1); then
+    echo "$DOCKER_SERVER" >&2
+    echo "[build] ERROR: cannot reach a Docker daemon through context '$DOCKER_CONTEXT_NAME'." >&2
+    if command -v kiri >/dev/null 2>&1; then
+        echo "[build] Kiri is installed: start it with 'kiri start', then check it with 'kiri doctor'." >&2
+    else
+        echo "[build] Start your Docker engine (for example 'kiri start', Docker Desktop or 'colima start') and retry." >&2
+    fi
+    exit 1
+fi
+echo "[build] Docker daemon: $DOCKER_SERVER"
 
 # 2. Static checks, tests and vulnerability scan. They run in the Dockerfile's
 #    "check" stage, so they use the same pinned Go toolchain and sing-box binary
